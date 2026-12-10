@@ -71,6 +71,10 @@ that holds `plays.json`, add a media server of kind Plugin pointing at
 `plugin://holyarrs-iina-watch`, and turn on **Read watch history** in HolyArrs.
 Play counts appear in HolyArrs on its next 30-minute history read.
 
+As of HolyArrs 1.3.32 this hook is in `main` but not in a released build, so
+the companion plugin can only be used after upgrading to a build that supports
+plugin media servers (`kind: plugin`).
+
 ## Notes
 
 - A plugin's global entry key is `globalEntry` in `Info.json` (not `global`).
