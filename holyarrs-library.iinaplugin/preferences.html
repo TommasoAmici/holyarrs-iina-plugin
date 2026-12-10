@@ -1,0 +1,67 @@
+<body>
+  <div class="pref-section">
+    HolyArrs address
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="host" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">
+      The API base URL, e.g. http://10.0.0.24:6262
+    </p>
+  </div>
+
+  <div class="pref-section">
+    API key
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="apiKey" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">
+      Create a key in HolyArrs (Settings → API) and paste it here. IINA stores
+      it locally in this plugin's preferences. Delete the key in HolyArrs to
+      revoke access.
+    </p>
+  </div>
+
+  <div class="pref-section">
+    Data root on the HolyArrs server
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="serverRoot" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">Default: /data</p>
+  </div>
+
+  <div class="pref-section">
+    Same folder mounted on this Mac
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="localRoot" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">Default: /Volumes/data</p>
+  </div>
+
+  <div class="pref-section">
+    Movie folder on the server
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="movieRoot" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">Default: /data/media/movies</p>
+  </div>
+
+  <div class="pref-section">
+    TV folder on the server
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="tvRoot" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">
+      Default: /data/media/tv. Show folders are read from this Mac's mount.
+    </p>
+  </div>
+
+  <div class="pref-section">
+    This plugin's folder on the Mac
+    <div style="margin-top: 2px">
+      <input type="text" data-pref-key="pluginDir" style="width: 100%" />
+    </div>
+    <p class="small secondary pref-help">
+      An <code>art</code> symlink is created here so the browser can show cached posters.
+    </p>
+  </div>
+</body>

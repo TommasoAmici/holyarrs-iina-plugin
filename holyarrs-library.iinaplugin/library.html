@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HolyArrs Library</title>
+    <style>
+      :root {
+        --bg: #0b0b10;
+        --panel: #15151d;
+        --panel-2: #1d1d27;
+        --text: #f5f5f7;
+        --muted: #9898a6;
+        --line: rgba(255, 255, 255, 0.1);
+        --accent: #e50914;
+        --shadow: rgba(0, 0, 0, 0.55);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f5f5f7;
+          --panel: #ffffff;
+          --panel-2: #ececf0;
+          --text: #14141a;
+          --muted: #666673;
+          --line: rgba(0, 0, 0, 0.1);
+          --shadow: rgba(0, 0, 0, 0.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        overflow-x: hidden;
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 22px;
+        background: linear-gradient(180deg, var(--bg) 60%, transparent);
+      }
+      .brand {
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -0.06em;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .brand span { color: var(--text); font-weight: 300; letter-spacing: -0.02em; }
+      #search {
+        flex: 1;
+        max-width: 420px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+        outline: none;
+      }
+      #search:focus { border-color: var(--accent); }
+      .chips { display: flex; gap: 6px; }
+      .chip {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+      }
+      .chip[aria-selected="true"] {
+        background: var(--text);
+        color: var(--bg);
+        border-color: var(--text);
+        font-weight: 600;
+      }
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+      }
+      #status {
+        padding: 0 22px 8px;
+        color: var(--muted);
+        font-size: 11px;
+        min-height: 16px;
+      }
+      #status.error { color: var(--accent); }
+
+      .hero {
+        position: relative;
+        height: 300px;
+        margin: 0 0 14px;
+        overflow: hidden;
+        background: var(--panel);
+      }
+      .hero-bg {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center 30%;
+        filter: saturate(0.85);
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, var(--bg) 8%, rgba(11, 11, 16, 0.5) 60%, transparent),
+                    linear-gradient(0deg, var(--bg) 0%, transparent 55%);
+      }
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        padding: 120px 30px 24px;
+        max-width: 560px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        font-size: 10px;
+        text-transform: uppercase;
+      }
+      .hero h1 {
+        margin: 6px 0;
+        font-size: 34px;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        text-shadow: 0 2px 18px var(--shadow);
+      }
+      .hero .meta { color: #d8d8de; font-size: 12px; margin-bottom: 14px; }
+      .play {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 20px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--text);
+        color: var(--bg);
+        font-weight: 700;
+      }
+      .play:hover { background: var(--accent); color: white; }
+
+      .row { margin: 0 0 26px; }
+      .row-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 0 22px 8px;
+      }
+      .row-head h2 { margin: 0; font-size: 17px; letter-spacing: -0.02em; }
+      .row-head small { color: var(--muted); }
+      .track {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding: 4px 22px 12px;
+        scrollbar-width: thin;
+      }
+      .card {
+        flex: 0 0 148px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        padding: 0;
+        text-align: left;
+      }
+      .poster {
+        position: relative;
+        width: 148px;
+        height: 222px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: linear-gradient(145deg, var(--panel-2), var(--panel));
+        box-shadow: 0 8px 22px var(--shadow);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      .card:hover .poster { transform: scale(1.05); box-shadow: 0 12px 30px var(--shadow); }
+      .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .poster .initial {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+        font-weight: 800;
+        color: var(--muted);
+        opacity: 0.35;
+      }
+      .poster .badge {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        padding: 3px 7px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.75);
+        color: white;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+      .poster .go {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        color: white;
+        opacity: 0;
+        background: rgba(0, 0, 0, 0.35);
+        transition: opacity 0.15s ease;
+      }
+      .card:hover .go { opacity: 1; }
+      .card .name {
+        display: block;
+        margin-top: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .card .sub { display: block; color: var(--muted); font-size: 11px; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 148px);
+        gap: 18px 12px;
+        padding: 8px 22px 30px;
+      }
+
+      .detail {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        overflow-y: auto;
+        background: var(--bg);
+      }
+      .detail-hero {
+        position: relative;
+        height: 260px;
+        background-size: cover;
+        background-position: center 30%;
+        background-color: var(--panel);
+      }
+      .detail-hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, var(--bg) 2%, transparent 80%);
+      }
+      .detail-close {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        z-index: 3;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        font-size: 18px;
+      }
+      .detail-info { position: relative; z-index: 2; padding: 0 26px 10px; margin-top: -60px; }
+      .detail-info h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.03em; }
+      .detail-info p { margin: 0 0 6px; color: var(--muted); }
+      .episodes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 10px;
+        padding: 18px 26px 40px;
+      }
+      .ep {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+        text-align: left;
+      }
+      .ep:hover { background: var(--panel-2); border-color: var(--accent); }
+      .ep .num {
+        flex: 0 0 46px;
+        color: var(--accent);
+        font-weight: 800;
+        font-size: 11px;
+      }
+      .ep .name { font-size: 12px; font-weight: 600; }
+      .ep .file { color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .empty { padding: 60px 22px; text-align: center; color: var(--muted); }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="brand">HOLY<span>ARRS</span></div>
+      <input id="search" type="search" placeholder="Search movies, shows, episodes…" />
+      <div class="chips">
+        <button class="chip" data-filter="all" aria-selected="true">All</button>
+        <button class="chip" data-filter="movie" aria-selected="false">Movies</button>
+        <button class="chip" data-filter="show" aria-selected="false">TV Shows</button>
+      </div>
+      <button id="refresh" class="icon-btn" title="Refresh">↻</button>
+    </div>
+    <div id="status">Use Refresh to load your library.</div>
+    <div id="main"></div>
+    <div id="detail" class="detail hidden"></div>
+
+    <script>
+      var state = { movies: [], shows: [], featured: null, filter: "all", query: "", detail: null };
+
+      function esc(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function poster(item, badge, action) {
+        var image = item.poster
+          ? '<img src="' + esc(item.poster) + '" loading="lazy" alt="" />'
+          : '<div class="initial">' + esc((item.title || "?").charAt(0)) + "</div>";
+        return (
+          '<button class="card" data-action="' + action + '" data-id="' + esc(item.id) + '">' +
+          '<div class="poster">' + image +
+          (badge ? '<span class="badge">' + esc(badge) + "</span>" : "") +
+          '<div class="go">▶</div></div>' +
+          '<span class="name">' + esc(item.title) + "</span>" +
+          '<span class="sub">' + esc(item.subtitle || "") + "</span></button>"
+        );
+      }
+
+      function matches(item) {
+        if (state.filter !== "all" && item.kind !== state.filter) return false;
+        if (!state.query) return true;
+        var text = (item.title + " " + (item.subtitle || "") + " " + (item.label || "") + " " + (item.genres || []).join(" ")).toLowerCase();
+        return text.indexOf(state.query) !== -1;
+      }
+
+      function row(title, items, kind, badge, action) {
+        var list = items.filter(matches);
+        if (!list.length) return "";
+        return (
+          '<section class="row"><div class="row-head"><h2>' + esc(title) + "</h2>" +
+          "<small>" + list.length + "</small></div><div class=\"track\">" +
+          list.map(function (item) { return poster(item, badge, action); }).join("") +
+          "</div></section>"
+        );
+      }
+
+      function heroHtml() {
+        var item = state.featured;
+        if (!item || state.query || state.filter === "show") return "";
+        var style = item.backdrop ? ' style="background-image:url(' + esc(item.backdrop) + ')"' : "";
+        var meta = [item.year, (item.genres || []).slice(0, 2).join(" · "), item.subtitle].filter(Boolean).join("  •  ");
+        return (
+          '<div class="hero"><div class="hero-bg"' + style + "></div>" +
+          '<div class="hero-content"><div class="eyebrow">Featured in your library</div>' +
+          "<h1>" + esc(item.title) + "</h1><div class=\"meta\">" + esc(meta) + "</div>" +
+          '<button class="play" data-action="play" data-id="' + esc(item.id) + '">▶&nbsp; Play</button>' +
+          "</div></div>"
+        );
+      }
+
+      function renderMain() {
+        var main = document.getElementById("main");
+        if (!state.movies.length && !state.shows.length) {
+          main.innerHTML = '<div class="empty">Your library is empty, or has no local files.</div>';
+          return;
+        }
+        if (state.query) {
+          var found = state.movies.concat(state.shows).filter(matches);
+          main.innerHTML = found.length
+            ? '<div class="grid">' + found.map(function (item) {
+                return poster(item, item.kind === "show" ? "SERIES" : "", item.kind === "show" ? "show" : "play");
+              }).join("") + "</div>"
+            : '<div class="empty">Nothing matches “' + esc(state.query) + '”.</div>';
+          return;
+        }
+        main.innerHTML =
+          heroHtml() +
+          row("Movies in your library", state.movies, "movie", "", "play") +
+          row("TV series", state.shows, "show", "SERIES", "show");
+      }
+
+      function find(id) {
+        var all = state.movies.concat(state.shows);
+        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+        return null;
+      }
+
+      function renderDetail() {
+        var show = find(state.detail);
+        var el = document.getElementById("detail");
+        if (!show || !show.episodes) { el.className = "detail hidden"; return; }
+        var style = show.backdrop ? ' style="background-image:url(' + esc(show.backdrop) + ')"' : "";
+        var meta = [show.year, show.count + " episodes", (show.genres || []).slice(0, 3).join(" · ")].filter(Boolean).join("  •  ");
+        el.className = "detail";
+        el.innerHTML =
+          '<div class="detail-hero"' + style + "></div>" +
+          '<button class="detail-close" data-action="close">×</button>' +
+          '<div class="detail-info"><h1>' + esc(show.title) + "</h1><p>" + esc(meta) + "</p></div>" +
+          '<div class="episodes">' + show.episodes.map(function (ep) {
+            return (
+              '<button class="ep" data-action="play" data-path="' + esc(ep.path) + '">' +
+              '<span class="num">' + esc(ep.subtitle || "EP") + "</span><span>" +
+              '<span class="name">' + esc(ep.label || ep.title) + "</span><br>" +
+              '<span class="file">' + esc(ep.path.split("/").pop()) + "</span></span></button>"
+            );
+          }).join("") + "</div>";
+      }
+
+      function setStatus(message, isError) {
+        var el = document.getElementById("status");
+        el.textContent = message;
+        el.className = isError ? "error" : "";
+      }
+
+      document.addEventListener("click", function (event) {
+        var target = event.target;
+        while (target && target !== document && !target.getAttribute) target = target.parentNode;
+        if (!target || !target.getAttribute) return;
+        var action = target.getAttribute("data-action");
+        if (action === "play") {
+          var path = target.getAttribute("data-path");
+          if (!path) { var item = find(target.getAttribute("data-id")); path = item && item.path; }
+          if (path) iina.postMessage("library:open", { path: path });
+        } else if (action === "show") {
+          state.detail = target.getAttribute("data-id");
+          renderDetail();
+        } else if (action === "close") {
+          state.detail = null;
+          renderDetail();
+        }
+      });
+
+      document.getElementById("search").addEventListener("input", function (event) {
+        state.query = event.target.value.trim().toLowerCase();
+        if (state.detail) { state.detail = null; renderDetail(); }
+        renderMain();
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (chip) {
+        chip.addEventListener("click", function () {
+          state.filter = chip.getAttribute("data-filter");
+          Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (other) {
+            other.setAttribute("aria-selected", other === chip ? "true" : "false");
+          });
+          renderMain();
+        });
+      });
+
+      document.getElementById("refresh").addEventListener("click", function () {
+        iina.postMessage("library:refresh");
+      });
+
+      iina.onMessage("library:status", function (message) { setStatus(message, false); });
+      iina.onMessage("library:error", function (message) { setStatus(message, true); });
+      iina.onMessage("library:titles", function (data) {
+        state.movies = (data && data.movies) || [];
+        state.shows = (data && data.shows) || [];
+        state.featured = (data && data.featured) || null;
+        setStatus(state.movies.length + " movies · " + state.shows.length + " series · click a card to play");
+        renderMain();
+      });
+
+      renderMain();
+    </script>
+  </body>
+</html>

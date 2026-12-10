@@ -1,0 +1,28 @@
+{
+  "name": "HolyArrs Library",
+  "identifier": "com.tommasoamici.iina.holyarrs-library",
+  "version": "1.0.0",
+  "description": "Browse your HolyArrs library and open titles in IINA.",
+  "author": {
+    "name": "Tommaso Amici"
+  },
+  "entry": "main.js",
+  "globalEntry": "global.js",
+  "preferencesPage": "preferences.html",
+  "preferenceDefaults": {
+    "host": "http://10.0.0.24:6262",
+    "apiKey": "",
+    "serverRoot": "/data",
+    "localRoot": "/Volumes/data",
+    "movieRoot": "/data/media/movies",
+    "tvRoot": "/data/media/tv",
+    "pluginDir": "/Users/tommi/Documents/holyarrs/iina-plugin/holyarrs-library.iinaplugin"
+  },
+  "permissions": [
+    "network-request",
+    "file-system"
+  ],
+  "allowedDomains": [
+    "*"
+  ]
+}
