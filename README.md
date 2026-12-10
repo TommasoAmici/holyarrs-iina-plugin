@@ -57,6 +57,20 @@ that correspond to the server-side paths HolyArrs reports.
 The values shipped in `Info.json` are examples; replace them with your own in
 Preferences.
 
+## Watch history sync
+
+`holyarrs-iina-watch/` is a companion HolyArrs plugin (Go) that serves the
+official `watch_history` hook of a media server. The IINA plugin sends finished
+plays (`progress >= 95%` of duration) to `<playsDir>/plays.json`, using the
+IMDb/TMDB/TVDB ids from the library. The HolyArrs plugin reads that file from
+the folder granted to it and reports the plays as account `iina`.
+
+To use it: build the Go plugin for Linux (`GOOS=linux GOARCH=arm64
+CGO_ENABLED=0 go build`), install it as a developer plugin, grant it the folder
+that holds `plays.json`, add a media server of kind Plugin pointing at
+`plugin://holyarrs-iina-watch`, and turn on **Read watch history** in HolyArrs.
+Play counts appear in HolyArrs on its next 30-minute history read.
+
 ## Notes
 
 - A plugin's global entry key is `globalEntry` in `Info.json` (not `global`).
