@@ -277,31 +277,57 @@
       .detail-info h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.03em; }
       .detail-info p { margin: 0 0 6px; color: var(--muted); }
       .episodes {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-        gap: 10px;
-        padding: 18px 26px 40px;
+        padding: 0 26px 32px;
       }
       .ep {
         display: flex;
-        gap: 10px;
-        align-items: center;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--line);
-        background: var(--panel);
+        gap: 12px;
+        align-items: baseline;
+        width: 100%;
+        padding: 6px 10px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
         color: var(--text);
         text-align: left;
       }
-      .ep:hover { background: var(--panel-2); border-color: var(--accent); }
+      .ep:hover { background: var(--panel); }
       .ep .num {
-        flex: 0 0 46px;
+        flex: 0 0 40px;
         color: var(--accent);
         font-weight: 800;
         font-size: 11px;
       }
-      .ep .name { font-size: 12px; font-weight: 600; }
-      .ep .file { color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ep .name {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ep .file {
+        max-width: 38%;
+        color: var(--muted);
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .season { margin: 0 0 30px; }
+      .season-head { display: flex; align-items: center; gap: 12px; padding: 6px 26px 12px; }
+      .season-poster {
+        width: 52px;
+        height: 78px;
+        object-fit: cover;
+        border-radius: 5px;
+        box-shadow: 0 6px 16px var(--shadow);
+        background: var(--panel-2);
+      }
+      .season-head h2 { margin: 0 0 2px; font-size: 20px; letter-spacing: -0.02em; }
+      .season-head small { color: var(--muted); }
+      .season .episodes { padding-top: 0; }
       .empty { padding: 60px 22px; text-align: center; color: var(--muted); }
       .hidden { display: none !important; }
     </style>
@@ -406,7 +432,8 @@
       function renderDetail() {
         var show = find(state.detail);
         var el = document.getElementById("detail");
-        if (!show || !show.episodes) { el.className = "detail hidden"; return; }
+        if (!show || (!show.seasons && !show.episodes)) { el.className = "detail hidden"; return; }
+        var seasons = show.seasons || [{ label: "Episodes", poster: "", episodes: show.episodes || [] }];
         var style = show.backdrop ? ' style="background-image:url(' + esc(show.backdrop) + ')"' : "";
         var meta = [show.year, show.count + " episodes", (show.genres || []).slice(0, 3).join(" · ")].filter(Boolean).join("  •  ");
         el.className = "detail";
@@ -414,14 +441,25 @@
           '<div class="detail-hero"' + style + "></div>" +
           '<button class="detail-close" data-action="close">×</button>' +
           '<div class="detail-info"><h1>' + esc(show.title) + "</h1><p>" + esc(meta) + "</p></div>" +
-          '<div class="episodes">' + show.episodes.map(function (ep) {
+          seasons.map(function (season) {
+            var poster = season.poster
+              ? '<img class="season-poster" src="' + esc(season.poster) + '" alt="" />'
+              : "";
             return (
-              '<button class="ep" data-action="play" data-path="' + esc(ep.path) + '">' +
-              '<span class="num">' + esc(ep.subtitle || "EP") + "</span><span>" +
-              '<span class="name">' + esc(ep.label || ep.title) + "</span><br>" +
-              '<span class="file">' + esc(ep.path.split("/").pop()) + "</span></span></button>"
+              '<section class="season">' +
+              '<div class="season-head">' + poster +
+              "<div><h2>" + esc(season.label) + "</h2><small>" + season.episodes.length + " episodes</small></div></div>" +
+              '<div class="episodes">' + season.episodes.map(function (ep) {
+                var num = ep.episode ? "E" + ("0" + ep.episode).slice(-2) : (ep.subtitle || "EP");
+                return (
+                  '<button class="ep" data-action="play" data-path="' + esc(ep.path) + '">' +
+                  '<span class="num">' + esc(num) + "</span>" +
+                  '<span class="name">' + esc(ep.label || ep.title) + "</span>" +
+                  '<span class="file">' + esc(ep.path.split("/").pop()) + "</span></button>"
+                );
+              }).join("") + "</div></section>"
             );
-          }).join("") + "</div>";
+          }).join("");
       }
 
       function setStatus(message, isError) {

@@ -11,6 +11,7 @@ const {
   menu,
   preferences,
   standaloneWindow,
+  utils,
 } = iina;
 
 const VIDEO_EXT = /\.(mkv|mp4|m4v|avi|mov|ts|webm|wmv|flv|mpg|mpeg)$/i;
@@ -102,14 +103,49 @@ function listVideos(folder) {
   return found;
 }
 
-function episodeLabel(filename) {
+function episodeParts(filename) {
   const match = filename.match(/(?:^|[\s._-])s(\d{1,2})[e.](\d{1,4})/i);
-  if (match) {
+  if (!match) return { season: 0, episode: 0, label: "" };
+  return {
+    season: parseInt(match[1], 10),
+    episode: parseInt(match[2], 10),
+    label:
+      "S" + ("0" + match[1]).slice(-2) + "E" + ("000" + match[2]).slice(-2),
+  };
+}
+
+async function seasonPoster(folder, season, showId) {
+  const entries = file.list(folder, { includeSubDir: false }) || [];
+  const posters = entries.filter(function (entry) {
     return (
-      "S" + ("0" + match[1]).slice(-2) + "E" + ("000" + match[2]).slice(-2)
+      !entry.isDir &&
+      /^season.*poster\.(jpe?g|png|tbn)$/i.test(entry.filename)
     );
+  });
+  let source = null;
+  if (season === 0) {
+    source = posters.filter(function (entry) {
+      return /^season[- _]?specials[- _]?poster\./i.test(entry.filename);
+    })[0];
+  } else {
+    source = posters.filter(function (entry) {
+      return new RegExp(
+        "^season[- _]?0*" + season + "[- _]?poster\\.",
+        "i"
+      ).test(entry.filename);
+    })[0];
   }
-  return "";
+  if (!source) return "";
+  const name = "season-" + showId + "-" + season + ".jpg";
+  const dest = artDir + "/" + name;
+  if (!file.exists(dest)) {
+    const copied = await utils.exec("/bin/cp", [
+      folder + "/" + source.filename,
+      dest,
+    ]);
+    if (copied.status !== 0) return "";
+  }
+  return "art/" + name;
 }
 
 function episodeTitle(filename) {
@@ -213,29 +249,56 @@ async function loadLibrary() {
     });
 
     const shows = [];
-    (titles.titles || []).forEach(function (title) {
-      if (title.kind !== "show" || !(title.size_bytes || 0)) return;
+    for (const title of titles.titles || []) {
+      if (title.kind !== "show" || !(title.size_bytes || 0)) continue;
       const fallback =
         cfg.tvRoot +
         "/" +
         title.name +
         (title.year ? " (" + title.year + ")" : "");
       const folder = toLocal(title.folder_path || fallback, cfg);
-      if (!file.exists(folder)) return;
+      if (!file.exists(folder)) continue;
       const episodes = listVideos(folder).map(function (video) {
+        const parts = episodeParts(video.filename);
         return {
           id: "episode-" + video.path,
           kind: "show",
           title: title.name,
-          subtitle: episodeLabel(video.filename),
+          season: parts.season,
+          episode: parts.episode,
+          subtitle: parts.label,
           label: episodeTitle(video.filename),
           path: video.path,
         };
       });
-      if (!episodes.length) return;
+      if (!episodes.length) continue;
       episodes.sort(function (a, b) {
-        return a.subtitle.localeCompare(b.subtitle);
+        return (
+          a.season - b.season ||
+          a.episode - b.episode ||
+          a.label.localeCompare(b.label)
+        );
       });
+
+      const bySeason = {};
+      episodes.forEach(function (episode) {
+        if (!bySeason[episode.season]) bySeason[episode.season] = [];
+        bySeason[episode.season].push(episode);
+      });
+      const seasons = [];
+      for (const key of Object.keys(bySeason)) {
+        const number = parseInt(key, 10);
+        seasons.push({
+          number: number,
+          label: number === 0 ? "Specials" : "Season " + number,
+          poster: await seasonPoster(folder, number, title.id),
+          episodes: bySeason[key],
+        });
+      }
+      seasons.sort(function (a, b) {
+        return a.number - b.number;
+      });
+
       remember(title);
       shows.push({
         id: "show-" + title.id,
@@ -247,9 +310,10 @@ async function loadLibrary() {
         genres: title.genres || [],
         poster: artUrl(title.artwork && title.artwork[0]),
         backdrop: title.backdrop || "",
+        seasons: seasons,
         episodes: episodes,
       });
-    });
+    }
 
     movies.sort(function (a, b) {
       return a.title.localeCompare(b.title);

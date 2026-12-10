@@ -12,7 +12,10 @@ browser and opens any movie or episode directly in IINA.
 - Movies come from `GET /api/v1/library/copies` (paginated).
 - Shows are grouped into series cards: `GET /api/v1/titles` plus a scan of the
   matching folders on the local mount. Clicking a series opens a detail view
-  with all its episodes grouped together; filenames supply `SxxExx` labels.
+  with episodes listed in numeric order under season headings; filenames
+  supply `SxxExx` labels. If a season poster (`season01-poster.jpg`, etc.)
+  sits beside the show folder, it is copied into the poster cache and shown
+  next to that season's heading.
 - Posters come from HolyArrs' artwork route. Because that route needs the API
   key, the plugin downloads each poster once into
   `holyarrs-library.iinaplugin/art/` and the webview loads those files by
