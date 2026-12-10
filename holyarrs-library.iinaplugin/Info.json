@@ -16,7 +16,8 @@
     "localRoot": "/Volumes/data",
     "movieRoot": "/data/media/movies",
     "tvRoot": "/data/media/tv",
-    "pluginDir": "/Users/tommi/Documents/holyarrs/iina-plugin/holyarrs-library.iinaplugin"
+    "pluginDir": "/Users/tommi/Documents/holyarrs/iina-plugin/holyarrs-library.iinaplugin",
+    "playsDir": "/Volumes/data/.holyarrs-iina"
   },
   "permissions": [
     "network-request",

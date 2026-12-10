@@ -17,6 +17,10 @@ const {
 const VIDEO_EXT = /\.(mkv|mp4|m4v|avi|mov|ts|webm|wmv|flv|mpg|mpeg)$/i;
 let refreshToken = 0;
 let artDir = "";
+let currentIndex = {};
+let historyBuffer = {};
+let historyTimer = null;
+let latestHistory = [];
 
 function pref(key, fallback) {
   const value = preferences.get(key);
@@ -36,6 +40,7 @@ function settings() {
       "pluginDir",
       "/Users/tommi/Documents/holyarrs/iina-plugin/holyarrs-library.iinaplugin"
     ).replace(/\/+$/, ""),
+    playsDir: pref("playsDir", "/Volumes/data/.holyarrs-iina").replace(/\/+$/, ""),
   };
 }
 
@@ -167,6 +172,71 @@ function artUrl(artPath) {
   return "art/" + String(artPath).split("/").pop();
 }
 
+function normalizeUrl(url) {
+  let path = String(url || "");
+  if (path.indexOf("file://") === 0) path = path.slice(7);
+  try {
+    path = decodeURIComponent(path);
+  } catch (e) {
+    // leave an encoded path as it is
+  }
+  return path;
+}
+
+function isoDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+async function writePlays(list, index) {
+  const cfg = settings();
+  if (!file.exists(cfg.playsDir)) {
+    const made = await utils.exec("/bin/mkdir", ["-p", cfg.playsDir]);
+    if (made.status !== 0) return;
+  }
+
+  const plays = {};
+  (list || []).forEach(function (entry) {
+    const path = normalizeUrl(entry && entry.url);
+    const meta = index[path];
+    const duration = entry && entry.duration;
+    const position = entry && entry.progress;
+    if (!meta || !duration || position === null || position === undefined) return;
+    if (position < duration * 0.95) return;
+
+    const ids = [];
+    ["imdb", "tmdb", "tvdb"].forEach(function (kind) {
+      const value = meta.ids && meta.ids[kind];
+      if (value) ids.push(kind + ":" + value);
+    });
+    if (!ids.length) return;
+
+    const key =
+      meta.kind + "|" + ids.join(",") + "|" + (meta.season || 0) + "|" + (meta.episode || 0);
+    const at = isoDate(entry.date);
+    if (!plays[key]) {
+      plays[key] = {
+        account: "iina",
+        account_name: "IINA",
+        kind: meta.kind,
+        ids: ids,
+        season: meta.season || 0,
+        episode: meta.episode || 0,
+        plays: 0,
+        last_played: at,
+      };
+    }
+    plays[key].plays += 1;
+    if (at && at > plays[key].last_played) plays[key].last_played = at;
+  });
+
+  file.write(
+    cfg.playsDir + "/plays.json",
+    JSON.stringify({ plays: Object.keys(plays).map(function (key) { return plays[key]; }) })
+  );
+}
+
 async function downloadArtwork(hashes, cfg) {
   const queue = Object.keys(hashes).filter(function (hash) {
     return hash && !file.exists(artDir + "/" + hash);
@@ -241,6 +311,7 @@ async function loadLibrary() {
         title: copy.title || title.name || "Untitled",
         subtitle: details.join(" · "),
         path: toLocal(cfg.movieRoot + "/" + copy.relative_path, cfg),
+        ids: title.ids || {},
         poster: artUrl(title.artwork && title.artwork[0]),
         backdrop: title.backdrop || "",
         year: copy.year || title.year || null,
@@ -308,6 +379,7 @@ async function loadLibrary() {
         count: episodes.length,
         year: title.year || null,
         genres: title.genres || [],
+        ids: title.ids || {},
         poster: artUrl(title.artwork && title.artwork[0]),
         backdrop: title.backdrop || "",
         seasons: seasons,
@@ -321,6 +393,23 @@ async function loadLibrary() {
     shows.sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
+
+    const index = {};
+    movies.forEach(function (movie) {
+      index[movie.path] = { kind: "movie", ids: movie.ids };
+    });
+    shows.forEach(function (show) {
+      show.episodes.forEach(function (episode) {
+        index[episode.path] = {
+          kind: "episode",
+          ids: show.ids,
+          season: episode.season,
+          episode: episode.episode,
+        };
+      });
+    });
+    currentIndex = index;
+    if (latestHistory.length) writePlays(latestHistory, index);
 
     await downloadArtwork(hashes, cfg);
     if (token !== refreshToken) return;
@@ -346,6 +435,19 @@ try {
   standaloneWindow.setProperty({ title: "HolyArrs Library", resizable: true });
   standaloneWindow.setFrame(1100, 720);
   standaloneWindow.loadFile("library.html");
+
+  globalAPI.onMessage("holyarrs:history", function (list) {
+    (list || []).forEach(function (entry) {
+      if (entry && entry.url) historyBuffer[entry.url] = entry;
+    });
+    latestHistory = Object.keys(historyBuffer).map(function (key) {
+      return historyBuffer[key];
+    });
+    if (historyTimer) clearTimeout(historyTimer);
+    historyTimer = setTimeout(function () {
+      if (Object.keys(currentIndex).length) writePlays(latestHistory, currentIndex);
+    }, 800);
+  });
 
   standaloneWindow.onMessage("library:refresh", function () {
     loadLibrary();

@@ -1,0 +1,22 @@
+{
+  "id": "holyarrs-iina-watch",
+  "name": "IINA Watch History",
+  "version": "1.0.0",
+  "author": "Tommaso Amici",
+  "description": "Feeds finished IINA plays into HolyArrs watch history.",
+  "access": {
+    "hosts": [],
+    "folders": [
+      {
+        "name": "iina",
+        "mode": "read",
+        "why": "Read the plays.json file that the IINA plugin writes",
+        "required": true
+      }
+    ],
+    "actions": ["media-servers.provider"],
+    "events": []
+  },
+  "min_app_version": "1.3.0",
+  "licence": "MIT"
+}
