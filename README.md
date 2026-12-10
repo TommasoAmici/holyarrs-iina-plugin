@@ -3,6 +3,8 @@
 An IINA global plugin that shows your HolyArrs Library as a Netflix-style
 browser and opens any movie or episode directly in IINA.
 
+![HolyArrs Library in IINA](screenshot.jpg)
+
 ## What it does
 
 - `Plugin → HolyArrs Library → My library` opens a standalone window with a
