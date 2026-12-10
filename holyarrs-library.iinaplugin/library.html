@@ -432,8 +432,11 @@
 
       document.addEventListener("click", function (event) {
         var target = event.target;
-        while (target && target !== document && !target.getAttribute) target = target.parentNode;
-        if (!target || !target.getAttribute) return;
+        while (target && target !== document) {
+          if (target.getAttribute && target.getAttribute("data-action")) break;
+          target = target.parentNode;
+        }
+        if (!target || target === document) return;
         var action = target.getAttribute("data-action");
         if (action === "play") {
           var path = target.getAttribute("data-path");
